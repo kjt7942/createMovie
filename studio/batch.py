@@ -398,7 +398,8 @@ class BatchQueue:
 
     @staticmethod
     def _mine(item_id):
-        return not PROMO_ID.fullmatch(item_id)
+        # 배치 폴더에는 batch.json이 있다. 홍보 ID 모양(12자리 hex 또는 날짜시분초_이름)으로는 구분할 수 없다.
+        return bool(SAFE_NAME.fullmatch(item_id or "")) and (CONTENT_ROOT / item_id / "batch.json").exists()
 
     def queued(self):
         return self.other.queued() + [

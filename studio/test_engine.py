@@ -792,6 +792,23 @@ def check_availability_single_flight():
     engine._check_availability, engine._availability = saved
 
 
+def check_batch_queue_routing():
+    """홍보 영상 ID가 어떤 모양(12자리 hex, 날짜시분초_이름)이든 배치로 오인돼 대기열이 멈추면 안 된다."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from studio import batch
+    saved = batch.CONTENT_ROOT
+    with tempfile.TemporaryDirectory() as tmp:
+        batch.CONTENT_ROOT = Path(tmp)
+        (Path(tmp) / "20261126114213_홍보영상").mkdir()
+        (Path(tmp) / "20261126114300_배치").mkdir()
+        (Path(tmp) / "20261126114300_배치" / "batch.json").write_text("{}", encoding="utf-8")
+        mine = batch.BatchQueue._mine
+        assert not mine("20261126114213_홍보영상") and not mine("4c34881664cb") and not mine("../x") and not mine("")
+        assert mine("20261126114300_배치")
+    batch.CONTENT_ROOT = saved
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("check_"):
